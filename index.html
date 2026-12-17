@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f7f4">
+<title>銀髮族居家運動輔助系統</title>
+<style>
+:root{--bg:#f3f7f4;--card:#fff;--ink:#24352f;--muted:#61736a;--green:#287a5b;--green2:#dff1e8;--orange:#f2a65a;--line:#dce7df;--red:#b94c43}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif;font-size:18px;line-height:1.55}
+header{background:linear-gradient(120deg,#e4f3e9,#f8fbf8);padding:24px 18px 20px;border-bottom:1px solid var(--line)}
+.wrap{max-width:1100px;margin:auto;padding:0 16px}
+h1{font-size:clamp(26px,4vw,36px);margin:0 0 6px;color:#205c45}header p{margin:0;color:var(--muted);font-size:18px}
+main{padding:20px 0 40px}.notice{background:#fff6e9;border:1px solid #f2dfbf;border-radius:16px;padding:14px 16px;margin-bottom:18px;color:#694b24;font-size:16px}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 4px 18px #294a3510}
+h2{font-size:23px;margin:0 0 14px;color:#285d47}.camera{position:relative;background:#17231e;border-radius:16px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center}
+video,canvas{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;transform:scaleX(-1)}canvas{pointer-events:none}.placeholder{color:#e7f2eb;text-align:center;padding:20px;z-index:1}.placeholder strong{display:block;font-size:22px;margin-bottom:8px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}button,select{font:inherit;border-radius:13px;min-height:52px;padding:10px 16px;border:2px solid var(--green);background:#fff;color:var(--green);font-weight:700;cursor:pointer}button.primary{background:var(--green);color:#fff}button:disabled{opacity:.45;cursor:not-allowed}select{width:100%;background:#fff;color:var(--ink);border-color:var(--line)}
+.field{margin-bottom:16px}.field label{display:block;font-weight:700;margin-bottom:7px}.hint{font-size:15px;color:var(--muted);margin-top:6px}
+.status{display:flex;align-items:center;gap:9px;margin-top:12px;color:var(--muted);font-size:16px}.dot{width:11px;height:11px;border-radius:50%;background:#9aa79f}.dot.on{background:#35a66e}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}.metric{background:#f4f8f5;border-radius:14px;padding:12px}.metric span{display:block;color:var(--muted);font-size:15px}.metric strong{font-size:28px;color:#205c45}
+.feedback{margin-top:14px;border-radius:14px;background:var(--green2);padding:14px;font-weight:700;min-height:58px;color:#205c45}
+.progress{height:9px;background:#e8eee9;border-radius:99px;margin-top:10px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--green);transition:width .2s}
+table{width:100%;border-collapse:collapse;font-size:16px}
+.keypoint-panel{margin-top:14px;padding:12px;background:#f5f8f6;border-radius:14px}
+.keypoint-panel>strong{display:block;margin-bottom:8px;color:#285d47}
+.keypoint-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.keypoint-item{font-size:13px;padding:5px 7px;border-radius:8px;background:#e2f2e8;color:#205c45;display:flex;justify-content:space-between;gap:4px}
+.keypoint-item.low{background:#e8e9e8;color:#747b77}
+.keypoint-empty{font-size:14px;color:var(--muted)}
+@media(max-width:420px){.keypoint-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:700}
+.empty{color:var(--muted);font-size:16px;padding:10px 0}.foot{font-size:14px;color:var(--muted);margin-top:18px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{padding:0 12px}.card{padding:15px}body{font-size:17px}header{padding:20px 12px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>銀髮族居家運動輔助系統</h1><p>看得見動作、聽得懂提醒，陪伴您安心活動每一天。</p></div></header>
+<main class="wrap">
+<div class="notice">安全提醒：請在明亮、寬敞且防滑的環境使用。建議旁邊有穩固椅子或照護者陪同；若感到疼痛、暈眩或喘不過氣，請立即停止。此系統僅供運動輔助，不代替專業醫療評估。</div>
+<div class="grid">
+<section class="card">
+<h2>① 人體骨架辨識</h2>
+<div class="camera" id="cameraBox">
+<video id="video" playsinline webkit-playsinline muted></video><canvas id="overlay"></canvas>
+<div class="placeholder" id="placeholder"><strong>準備開始運動了嗎？</strong>按下「開啟攝影機」，讓全身進入畫面。</div>
+</div>
+<div class="controls"><button class="primary" id="startBtn">開啟攝影機</button><button id="stopBtn" disabled>關閉攝影機</button></div>
+<div class="status"><i class="dot" id="cameraDot"></i><span id="cameraStatus">攝影機尚未啟動</span></div>
+<div class="hint">請將鏡頭放在穩固位置，盡量讓頭部、肩膀、髖部與腿部都出現在畫面中。</div>
+<div class="keypoint-panel">
+ <strong>COCO 17 點辨識結果</strong>
+ <div class="keypoint-grid" id="keypointReadout"><span class="keypoint-empty">等待人體辨識…</span></div>
+ <div class="hint">信心值低於 0.5 會以灰色標示；遮擋時可改由另一側關節進行角度估算。</div>
+</div>
+</section>
+<section class="card">
+<h2>② 選擇運動項目</h2>
+<div class="field"><label for="exercise">今天想做哪一種運動？</label>
+<select id="exercise"><option value="arms">雙手抬舉</option><option value="legs">坐姿抬腿</option><option value="stretch">坐姿伸展</option></select>
+<div class="hint" id="exerciseHint">雙手由身體兩側慢慢抬高，再緩緩放下。</div></div>
+<div class="controls"><button class="primary" id="beginBtn" disabled>開始計數</button><button id="resetBtn">重設本次</button></div>
+<div class="metrics">
+<div class="metric"><span>完成次數</span><strong id="count">0</strong></div>
+<div class="metric"><span>目前關節角度</span><strong><span id="angle" style="display:inline;font-size:28px;color:#205c45">--</span>°</strong></div>
+<div class="metric"><span>運動狀態</span><strong id="motionState" style="font-size:20px">待開始</strong></div>
+<div class="metric"><span>運動時間</span><strong id="duration">00:00</strong></div>
+</div>
+<div class="feedback" id="feedback" aria-live="polite">請先開啟攝影機，再開始運動。</div>
+<div class="progress"><i id="progressBar"></i></div>
+<div class="foot">角度與次數為示範性估算，受鏡頭角度、遮擋及辨識品質影響。</div>
+</section>
+</div>
+<section class="card" style="margin-top:18px">
+<h2>③ 今日運動紀錄</h2>
+<div class="controls" style="margin:0 0 12px"><button id="saveBtn" class="primary">儲存本次紀錄</button><button id="clearBtn">清除紀錄</button></div>
+<div style="overflow-x:auto"><table><thead><tr><th>時間</th><th>運動項目</th><th>完成次數</th><th>運動時間</th></tr></thead><tbody id="records"><tr><td colspan="4" class="empty">目前尚無紀錄。</td></tr></tbody></table></div>
+</section>
+</main>
+<script type="module">
+import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const video=document.getElementById('video'), canvas=document.getElementById('overlay'), ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let landmarker=null, stream=null, raf=0, running=false, counting=false, count=0, phase='down', startAt=0, elapsed=0, lastTick=0, lastRep=0, currentAngle=null, lastFeedback='';
+const exercises={
+ arms:{hint:'雙手由身體兩側慢慢抬高，再緩緩放下。左右任一側清楚即可估算。',name:'雙手抬舉',high:115,low:65,invert:false,desc:'肩關節角度'},
+ legs:{hint:'坐穩椅子，左右任一側膝蓋慢慢抬起，再放回地面。抬腿時髖關節角度會變小。',name:'坐姿抬腿',high:65,low:100,invert:true,desc:'髖關節角度'},
+ stretch:{hint:'坐穩後，手臂向前伸展再收回。左右任一側清楚即可估算。',name:'坐姿伸展',high:125,low:80,invert:false,desc:'肩關節角度'}
+};
+function feedback(msg,state){$('feedback').textContent=msg;$('motionState').textContent=state;lastFeedback=msg}
+function syncCanvasSize(){
+ if(!video.videoWidth||!video.videoHeight)return;
+ if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight){
+  canvas.width=video.videoWidth;
+  canvas.height=video.videoHeight;
+ }
+}
+function angle(a,b,c){const v1=[a.x-b.x,a.y-b.y],v2=[c.x-b.x,c.y-b.y];const dot=v1[0]*v2[0]+v1[1]*v2[1];const n=Math.hypot(...v1)*Math.hypot(...v2);return n?Math.round(Math.acos(Math.max(-1,Math.min(1,dot/n)))*180/Math.PI):null}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function confidence(p){return p?.visibility ?? p?.presence ?? 0}
+function visible(p){return p&&confidence(p)>.45}
+function bestSide(candidates){
+ const valid=candidates.filter(c=>c.points.every(visible)&&c.value!==null);
+ if(!valid.length)return null;
+ // Prefer the side with the strongest combined landmark confidence.
+ valid.sort((a,b)=>b.points.reduce((s,p)=>s+confidence(p),0)-a.points.reduce((s,p)=>s+confidence(p),0));
+ return valid[0];
+}
+function choosePose(lm){
+ const ex=$('exercise').value, cfg=exercises[ex];
+ let candidates=[];
+ if(ex==='arms'||ex==='stretch'){
+  // MediaPipe: left shoulder/elbow/wrist/hip = 11/13/15/23;
+  // right shoulder/elbow/wrist/hip = 12/14/16/24.
+  [[11,13,15,23,'左側'],[12,14,16,24,'右側']].forEach(([s,e,w,h,side])=>{
+   const points=[lm[s],lm[e],lm[w],lm[h]];
+   if(points.every(visible))candidates.push({value:angle(lm[h],lm[s],lm[e]),points,side});
+  });
+ }else if(ex==='legs'){
+  // Either hip-knee-shoulder chain can be used; hip angle decreases as the thigh is lifted.
+  [[11,25,23,'左側'],[12,26,24,'右側']].forEach(([sh,knee,hip,side])=>{
+   const points=[lm[sh],lm[hip],lm[knee]];
+   if(points.every(visible))candidates.push({value:angle(lm[sh],lm[hip],lm[knee]),points,side});
+  });
+ }
+ const selected=bestSide(candidates);
+ return selected?{...selected,high:cfg.high,low:cfg.low,invert:cfg.invert,desc:cfg.desc}:null;
+}
+const coco17=[
+ {name:'鼻子',mp:0},{name:'左眼',mp:2},{name:'右眼',mp:5},
+ {name:'左耳',mp:7},{name:'右耳',mp:8},{name:'左肩',mp:11},
+ {name:'右肩',mp:12},{name:'左肘',mp:13},{name:'右肘',mp:14},
+ {name:'左腕',mp:15},{name:'右腕',mp:16},{name:'左髖',mp:23},
+ {name:'右髖',mp:24},{name:'左膝',mp:25},{name:'右膝',mp:26},
+ {name:'左踝',mp:27},{name:'右踝',mp:28}
+];
+function drawCoco17(lm){
+ const w=canvas.width,h=canvas.height;
+ const links=[[5,6],[5,11],[6,12],[11,12],[5,7],[7,9],[6,8],[8,10],[11,13],[13,15],[12,14],[14,16],[0,1],[0,2],[1,3],[2,4]];
+ // Map the MediaPipe 33-point pose to the COCO 17-point layout.
+ const pts=coco17.map(k=>lm[k.mp]);
+ ctx.save();
+ ctx.lineWidth=3;ctx.strokeStyle='#8de0ae';
+ links.forEach(([a,b])=>{
+  const p=pts[a],q=pts[b];
+  if(confidence(p)>=.5&&confidence(q)>=.5){
+   ctx.beginPath();ctx.moveTo(p.x*w,p.y*h);ctx.lineTo(q.x*w,q.y*h);ctx.stroke();
+  }
+ });
+ pts.forEach((p,i)=>{
+  const x=p.x*w,y=p.y*h,conf=confidence(p),good=conf>=.5;
+  ctx.beginPath();ctx.fillStyle=good?'#ffd166':'#9aa0a0';ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
+  // The preview canvas is CSS-mirrored together with the selfie video.
+  // Counter-flip only the text so keypoint numbers remain readable.
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(-1,1);
+  ctx.font='bold 12px sans-serif';
+  ctx.textAlign='left';
+  ctx.textBaseline='alphabetic';
+  ctx.fillStyle=good?'#ffffff':'#d5d8d6';
+  ctx.fillText(String(i),6,-5);
+  ctx.restore();
+ });
+ ctx.restore();
+ const readout=$('keypointReadout');
+ readout.innerHTML='';
+ coco17.forEach((k,i)=>{
+  const conf=confidence(pts[i]);
+  const item=document.createElement('div');
+  item.className='keypoint-item'+(conf<.5?' low':'');
+  const label=document.createElement('span'),value=document.createElement('b');
+  label.textContent=`${i}. ${k.name}`;value.textContent=conf.toFixed(2);
+  item.append(label,value);readout.appendChild(item);
+ });
+}
+async function initModel(){
+ if(landmarker)return;
+ feedback('正在載入人體辨識模型，請稍候…','載入中');
+ const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+ landmarker=await PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
+}
+async function startCamera(){
+ try{
+  $('startBtn').disabled=true;await initModel();
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:'user'},width:{ideal:640},height:{ideal:480}},audio:false});
+  }catch(cameraError){
+   // Some browsers do not support an exact facingMode constraint.
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+  }
+  video.srcObject=stream;
+  await video.play();
+  syncCanvasSize();
+  video.addEventListener('loadedmetadata',syncCanvasSize);
+  video.addEventListener('resize',syncCanvasSize);
+  $('placeholder').style.display='none';$('cameraDot').classList.add('on');$('cameraStatus').textContent='攝影機已開啟，請調整全身位置';$('stopBtn').disabled=false;$('beginBtn').disabled=false;
+  running=true;raf=requestAnimationFrame(loop);feedback('已偵測攝影機。確認身體在畫面中，再按「開始計數」。','準備中');
+ }catch(e){console.error(e);feedback('無法開啟攝影機。請確認已允許瀏覽器使用攝影機，並使用 HTTPS 網址。','尚未啟動');$('startBtn').disabled=false}
+}
+function stopCamera(){
+ running=false;cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;ctx.clearRect(0,0,canvas.width,canvas.height);
+ $('placeholder').style.display='block';$('cameraDot').classList.remove('on');$('cameraStatus').textContent='攝影機尚未啟動';$('stopBtn').disabled=true;$('beginBtn').disabled=true;$('startBtn').disabled=false;
+ feedback('攝影機已關閉。','已停止');
+}
+function loop(){
+ if(!running)return;
+ if(video.readyState>=2){
+  syncCanvasSize();
+  const result=landmarker.detectForVideo(video,performance.now());ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(result.landmarks?.length){
+   const lm=result.landmarks[0];
+   drawCoco17(lm);
+   const pose=choosePose(lm);
+   if(pose&&pose.value!==null){
+    currentAngle=pose.value;$('angle').textContent=currentAngle;
+    if(counting) evaluate(pose);
+   }else if(counting)feedback('請將身體完整放入畫面，並避免關節被遮住。','辨識中');
+  }else if(counting)feedback('尚未辨識到人體，請調整鏡頭或光線。','尋找人體');
+ }
+ if(counting){elapsed=Math.floor((Date.now()-startAt)/1000);$('duration').textContent=formatTime(elapsed)}
+ raf=requestAnimationFrame(loop);
+}
+function evaluate(p){
+ const now=Date.now();
+ $('progressBar').style.width=Math.max(0,Math.min(100,(p.value/180)*100))+'%';
+ const reachedLift=p.invert ? p.value<=p.high : p.value>=p.high;
+ const returned=p.invert ? p.value>=p.low : p.value<=p.low;
+ if(phase==='down'&&reachedLift){phase='up';feedback('很好！已達到抬舉位置，慢慢放下。','抬起中')}
+ else if(phase==='up'&&returned&&now-lastRep>900){phase='down';count++;lastRep=now;$('count').textContent=count;feedback('做得很好！完成 '+count+' 次，繼續保持平穩呼吸。','完成一次')}
+ else if(phase==='down')feedback('請慢慢抬起，動作以舒適、不疼痛為原則。','準備抬起');
+}
+function formatTime(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function reset(){count=0;phase='down';elapsed=0;startAt=counting?Date.now():0;$('count').textContent='0';$('duration').textContent='00:00';$('angle').textContent='--';$('progressBar').style.width='0%';feedback('已重設。準備好後開始運動。','待開始')}
+$('startBtn').onclick=startCamera;$('stopBtn').onclick=stopCamera;
+$('beginBtn').onclick=()=>{if(!stream)return;counting=true;count=0;phase='down';elapsed=0;startAt=Date.now();lastRep=0;$('count').textContent='0';$('duration').textContent='00:00';feedback('開始運動！請依照自己的能力慢慢活動。','運動中')};
+$('resetBtn').onclick=reset;
+$('exercise').onchange=()=>{$('exerciseHint').textContent=exercises[$('exercise').value].hint;reset()};
+$('saveBtn').onclick=()=>{
+ if(!count&&!elapsed){feedback('目前沒有運動資料可以儲存。','尚無資料');return}
+ const row=document.createElement('tr'),date=new Date().toLocaleString('zh-TW',{hour12:false});
+ [date,exercises[$('exercise').value].name,String(count)+' 次',formatTime(elapsed)].forEach(v=>{const td=document.createElement('td');td.textContent=v;row.appendChild(td)});
+ const body=$('records');if(body.querySelector('.empty'))body.innerHTML='';body.prepend(row);feedback('本次運動紀錄已加入今日清單。','已儲存');
+};
+$('clearBtn').onclick=()=>{if(confirm('確定清除畫面上的所有紀錄嗎？'))$('records').innerHTML='<tr><td colspan="4" class="empty">目前尚無紀錄。</td></tr>'};
+window.addEventListener('resize',syncCanvasSize);
+window.addEventListener('beforeunload',stopCamera);
+</script>
+</body></html>
